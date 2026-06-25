@@ -144,3 +144,19 @@ html, body {
 .md tr:hover td { background: rgba(255,255,255,0.02); }
 
 /* inline code handled in Message.jsx via style prop */
+
+/* ── alarm popup ── */
+@keyframes alarmShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20%       { transform: rotate(-12deg) scale(1.1); }
+  40%       { transform: rotate(12deg) scale(1.1); }
+  60%       { transform: rotate(-8deg) scale(1.05); }
+  80%       { transform: rotate(8deg) scale(1.05); }
+}
+.alarm-shake { animation: alarmShake 0.6s ease-in-out infinite; }
+
+@keyframes alarmGlow {
+  0%, 100% { box-shadow: 0 0 30px rgba(76,159,255,0.2), 0 0 60px rgba(76,159,255,0.05); }
+  50%       { box-shadow: 0 0 50px rgba(76,159,255,0.4), 0 0 100px rgba(76,159,255,0.15); }
+}
+.alarm-glow { animation: alarmGlow 1.2s ease-in-out infinite; }

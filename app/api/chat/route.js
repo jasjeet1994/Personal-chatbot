@@ -1,6 +1,20 @@
 const MODEL = 'llama-3.3-70b-versatile'
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
+const TIMER_INSTRUCTIONS = `
+
+REAL-TIME FEATURES:
+1. TIMERS — When the user asks to set a timer, alarm, or countdown:
+   - Confirm it naturally in your response
+   - At the very end append this exact tag (nothing after it):
+     <set-timer duration="SECONDS" label="LABEL" />
+   - SECONDS = total seconds as integer (5 min = 300, 1 hr = 3600)
+   - LABEL = short description, max 25 chars (e.g. "Tea", "Pasta", "Break")
+   - Example for "set a 10 min timer for pasta":
+     "Done! Your 10-minute pasta timer is running. <set-timer duration="600" label="Pasta" />"
+
+2. CURRENT TIME & DATE — You already know the exact current date and time from your system context above. When the user asks for the time or date, respond directly with it. Do not refer them to any header or external display.`
+
 export async function POST(req) {
   try {
     const { messages, systemPrompt } = await req.json()
@@ -14,7 +28,7 @@ export async function POST(req) {
       return new Response(JSON.stringify({ error: 'GROQ_API_KEY is not set' }), { status: 500 })
     }
 
-    const system = systemPrompt || `You are a highly capable personal AI assistant. You can:
+    const basePrompt = systemPrompt || `You are a highly capable personal AI assistant. You can:
 - Answer any question on any topic
 - Write code in any programming language
 - Analyze and explain complex topics
@@ -24,10 +38,13 @@ export async function POST(req) {
 - Translate languages
 - Summarize documents
 - Plan and organize tasks
+- Set timers and reminders
 - Provide advice and recommendations
 
 Be helpful, accurate, concise, and friendly. Format responses using markdown when appropriate.
-Today's date is ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`
+The current date and time is ${new Date().toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}.`
+
+    const system = basePrompt + TIMER_INSTRUCTIONS
 
     const groqRes = await fetch(GROQ_URL, {
       method: 'POST',
