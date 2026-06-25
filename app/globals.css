@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── design tokens ── */
+:root {
+  --ink:     #0d0d14;
+  --panel:   #12121c;
+  --surface: #1a1a28;
+  --border:  rgba(255, 255, 255, 0.07);
+  --accent:  #4c9fff;
+  --accent-dim: rgba(76, 159, 255, 0.1);
+  --text-1:  #e6e6f0;
+  --text-2:  #7070a0;
+  --text-3:  #383856;
+  --user-bg: #1c2540;
+  --danger:  #ff6b6b;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI',
+               'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--ink);
+  color: var(--text-1);
+}
+
+/* ── scrollbar ── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.16); }
+
+/* ── message entrance ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.msg-enter { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ── typing cursor ── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+.typing-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  background: var(--accent);
+  margin-left: 2px;
+  animation: blink 0.9s step-end infinite;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+}
+
+/* ── loading dots ── */
+@keyframes dotPop {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.25; }
+  40%           { transform: scale(1);   opacity: 1; }
+}
+
+/* ── markdown ── */
+.md {
+  line-height: 1.78;
+  color: var(--text-1);
+  font-size: 0.9rem;
+}
+.md > *:first-child { margin-top: 0; }
+.md > *:last-child  { margin-bottom: 0; }
+
+.md p  { margin: 0.5rem 0; }
+.md h1 { font-size: 1.35rem; font-weight: 650; color: #cccce0; margin: 1.3rem 0 0.5rem; line-height: 1.25; text-wrap: balance; }
+.md h2 { font-size: 1.1rem;  font-weight: 650; color: #bcbcd4; margin: 1.1rem 0 0.45rem; line-height: 1.3; text-wrap: balance; }
+.md h3 { font-size: 0.95rem; font-weight: 650; color: #ababc8; margin: 0.9rem 0 0.4rem; }
+
+.md ul { list-style: none; padding-left: 0; margin: 0.55rem 0; }
+.md ul li { position: relative; padding-left: 1.1rem; margin: 0.3rem 0; }
+.md ul li::before {
+  content: '·';
+  position: absolute;
+  left: 0.25rem;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.1em;
+  line-height: inherit;
+}
+
+.md ol { list-style: decimal; padding-left: 1.4rem; margin: 0.55rem 0; }
+.md ol li { margin: 0.3rem 0; }
+
+.md a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.md a:hover { opacity: 0.75; }
+
+.md strong { font-weight: 650; color: #d4d4ec; }
+.md em     { font-style: italic; color: #a8a8c0; }
+
+.md blockquote {
+  border-left: 2px solid var(--accent);
+  margin: 0.75rem 0;
+  padding: 0.45rem 1rem;
+  background: rgba(76,159,255,0.06);
+  border-radius: 0 6px 6px 0;
+  color: var(--text-2);
+  font-style: italic;
+}
+
+.md hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1rem 0;
+}
+
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8rem 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.md th {
+  background: rgba(255,255,255,0.04);
+  color: #c0c0d8;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+.md td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  color: #a0a0bc;
+}
+.md tr:last-child td { border-bottom: none; }
+.md tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* inline code handled in Message.jsx via style prop */
