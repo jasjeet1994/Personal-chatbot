@@ -1,5 +1,53 @@
-const MODEL = 'llama-3.3-70b-versatile'
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
+
+const MODELS = [
+  // Large / flagship free
+  'openai/gpt-oss-120b:free',
+  'moonshotai/kimi-k2:free',
+  'meta-llama/llama-4-maverick:free',
+  'meta-llama/llama-4-scout:free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'nvidia/llama-3.1-nemotron-70b-instruct:free',
+  'nousresearch/hermes-3-llama-3.1-405b:free',
+  'tngtech/deepseek-r1t-chimera:free',
+  'deepseek/deepseek-prover-v2:free',
+  'featherless/qwerky-72b:free',
+  // Mid-size free
+  'qwen/qwen3-235b-a22b:free',
+  'qwen/qwen3-30b-a3b:free',
+  'qwen/qwen3-14b:free',
+  'qwen/qwen-2.5-72b-instruct:free',
+  'qwen/qwen-2.5-vl-72b-instruct:free',
+  'mistralai/mistral-small-3.1-24b-instruct:free',
+  'mistralai/devstral-small:free',
+  'google/gemma-3-27b-it:free',
+  'google/gemma-2-27b-it:free',
+  'microsoft/phi-3-medium-128k-instruct:free',
+  'poolside/laguna-xs.2:free',
+  'cohere/north-mini-code:free',
+  'liquid/lfm-40b:free',
+  // Small free
+  'meta-llama/llama-3.1-8b-instruct:free',
+  'qwen/qwen3-8b:free',
+  'qwen/qwen3-4b:free',
+  'qwen/qwen-2.5-7b-instruct:free',
+  'qwen/qwen-2.5-vl-7b-instruct:free',
+  'qwen/qwen-2-7b-instruct:free',
+  'google/gemma-3-12b-it:free',
+  'google/gemma-3-4b-it:free',
+  'google/gemma-2-9b-it:free',
+  'mistralai/mistral-7b-instruct:free',
+  'microsoft/phi-3-mini-128k-instruct:free',
+  'amazon/nova-lite-v1:free',
+  'amazon/nova-micro-v1:free',
+  'openchat/openchat-7b:free',
+  'huggingfaceh4/zephyr-7b-beta:free',
+  'sarvamai/sarvam-m:free',
+  'thudm/glm-4-9b:free',
+  'nousresearch/nous-capybara-7b:free',
+  'undi95/toppy-m-7b:free',
+  'gryphe/mythomist-7b:free',
+]
 
 const TIMER_INSTRUCTIONS = `
 
@@ -15,6 +63,28 @@ REAL-TIME FEATURES:
 
 2. CURRENT TIME & DATE — You already know the exact current date and time from your system context above. When the user asks for the time or date, respond directly with it. Do not refer them to any header or external display.`
 
+async function tryFetch(model, body, apiKey) {
+  const res = await fetch(OPENROUTER_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+      'HTTP-Referer': 'http://localhost:3000',
+      'X-Title': 'Personal AI Chatbot',
+    },
+    body: JSON.stringify({ ...body, model }),
+  })
+
+  if (!res.ok) {
+    const err = await res.json()
+    const msg = err.error?.message || ''
+    console.warn(`Model ${model} failed: ${msg}`)
+    return null
+  }
+
+  return res
+}
+
 export async function POST(req) {
   try {
     const { messages, systemPrompt } = await req.json()
@@ -23,9 +93,9 @@ export async function POST(req) {
       return new Response(JSON.stringify({ error: 'No messages provided' }), { status: 400 })
     }
 
-    const apiKey = process.env.GROQ_API_KEY
+    const apiKey = process.env.OPENROUTER_API_KEY
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'GROQ_API_KEY is not set' }), { status: 500 })
+      return new Response(JSON.stringify({ error: 'OPENROUTER_API_KEY is not set' }), { status: 500 })
     }
 
     const basePrompt = systemPrompt || `You are a highly capable personal AI assistant. You can:
@@ -46,29 +116,29 @@ The current date and time is ${new Date().toLocaleString('en-US', { weekday: 'lo
 
     const system = basePrompt + TIMER_INSTRUCTIONS
 
-    const groqRes = await fetch(GROQ_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          { role: 'system', content: system },
-          ...messages.map(m => ({ role: m.role, content: m.content })),
-        ],
-        max_tokens: 8192,
-        temperature: 0.7,
-        stream: true,
-      }),
-    })
+    const body = {
+      messages: [
+        { role: 'system', content: system },
+        ...messages.map(m => ({ role: m.role, content: m.content })),
+      ],
+      max_tokens: 4096,
+      temperature: 0.7,
+      stream: true,
+    }
 
-    if (!groqRes.ok) {
-      const err = await groqRes.json()
+    let apiRes = null
+    for (const model of MODELS) {
+      apiRes = await tryFetch(model, body, apiKey)
+      if (apiRes) {
+        console.log(`Using model: ${model}`)
+        break
+      }
+    }
+
+    if (!apiRes) {
       return new Response(
-        JSON.stringify({ error: err.error?.message || 'Groq API error' }),
-        { status: groqRes.status }
+        JSON.stringify({ error: 'All models are currently unavailable. Please try again shortly.' }),
+        { status: 503 }
       )
     }
 
@@ -77,7 +147,7 @@ The current date and time is ${new Date().toLocaleString('en-US', { weekday: 'lo
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          const reader = groqRes.body.getReader()
+          const reader = apiRes.body.getReader()
           const decoder = new TextDecoder()
           let buffer = ''
 

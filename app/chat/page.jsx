@@ -45,6 +45,7 @@ function startAlarmSound(ref) {
     const ctx = new (window.AudioContext || window.webkitAudioContext)()
 
     const playPattern = () => {
+      
       const now = ctx.currentTime
       const beep = (freq, start, dur) => {
         const osc = ctx.createOscillator()
@@ -303,25 +304,28 @@ export default function ChatPage() {
   const alarmSoundRef = useRef(null)
   const firedRef = useRef(new Set())
   const abortRef = useRef(null)
-  const bottomRef = useRef(null)
+  const scrollAreaRef = useRef(null)
+  const stickToBottom = useRef(true)
 
   // 1-second tick: update countdowns + fire alarms
   useEffect(() => {
     const interval = setInterval(() => {
       setTick(t => t + 1)
       const now = Date.now()
-      setTimers(prev => prev.map(t => {
-        if (!firedRef.current.has(t.id) && now >= t.endsAt) {
-          firedRef.current.add(t.id)
-          setAlarmModal({ id: t.id, label: t.label })
-          startAlarmSound(alarmSoundRef)
-          // browser notification
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(`⏰ ${t.label}`, { body: "Time's up!" })
+      setTimers(prev => {
+        if (!prev.some(t => !firedRef.current.has(t.id) && now >= t.endsAt)) return prev
+        return prev.map(t => {
+          if (!firedRef.current.has(t.id) && now >= t.endsAt) {
+            firedRef.current.add(t.id)
+            setAlarmModal({ id: t.id, label: t.label })
+            startAlarmSound(alarmSoundRef)
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(`⏰ ${t.label}`, { body: "Time's up!" })
+            }
           }
-        }
-        return t
-      }))
+          return t
+        })
+      })
     }, 1000)
     return () => clearInterval(interval)
   }, [])
@@ -362,9 +366,31 @@ export default function ChatPage() {
     if (saved.length > 0) setActiveId(saved[saved.length - 1].id)
   }, [])
 
+  // Scroll to bottom — only if user hasn't scrolled up
+  const scrollToBottom = useCallback(() => {
+    const el = scrollAreaRef.current
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
+  }, [])
+
+  // Track whether user is at the bottom
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [conversations, streamingContent, timers])
+    const el = scrollAreaRef.current
+    if (!el) return
+    const onScroll = () => {
+      stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 10
+    }
+    const onWheel = (e) => {
+      if (e.deltaY < 0) stickToBottom.current = false
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    el.addEventListener('wheel', onWheel, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('wheel', onWheel)
+    }
+  }, [])
+
+  useEffect(() => { scrollToBottom() }, [conversations, streamingContent, timers, scrollToBottom])
 
   const activeConversation = conversations.find(c => c.id === activeId)
   const messages = activeConversation?.messages || []
@@ -399,6 +425,7 @@ export default function ChatPage() {
   }
 
   const handleSend = async (text) => {
+    stickToBottom.current = true   // always scroll down when user sends
     let convId = activeId
     let currentConvs = conversations
 
@@ -493,7 +520,8 @@ export default function ChatPage() {
         isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)}
       />
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minWidth: 0, alignItems: 'stretch', justifyContent: 'center' }}>
+      <div style={{ width: '50%', display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, minHeight: 0 }}>
 
         {/* Topbar */}
         <div style={{
@@ -544,7 +572,7 @@ export default function ChatPage() {
         )}
 
         {/* Messages area */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
+        <div ref={scrollAreaRef} className="no-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '8px 0', minHeight: 0 }}>
           {messages.length === 0 && !isLoading && timers.length === 0 ? (
             <EmptyState onSend={handleSend} />
           ) : (
@@ -573,12 +601,13 @@ export default function ChatPage() {
                 <TimerCard key={t.id} timer={t} onCancel={cancelTimer} tick={tick} />
               ))}
 
-              <div ref={bottomRef} />
+              <div />
             </div>
           )}
         </div>
 
         <ChatInput onSend={handleSend} isLoading={isLoading} onStop={handleStop} />
+      </div>
       </div>
     </div>
   )

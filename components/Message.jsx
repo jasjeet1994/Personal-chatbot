@@ -155,6 +155,8 @@ export default function Message({ message, isStreaming }) {
             borderRadius: isUser ? '12px 3px 12px 12px' : '3px 12px 12px 12px',
             fontSize: '0.9rem',
             lineHeight: 1.72,
+            wordBreak: 'break-word',
+            overflowWrap: 'break-word',
             ...(isUser
               ? {
                   background: '#1c2540',
